@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { Inter, Geist_Mono, JetBrains_Mono, Source_Serif_4 } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@multica/ui/components/ui/sonner";
 import { cn } from "@multica/ui/lib/utils";
@@ -192,6 +193,7 @@ export default async function RootLayout({
           </WebProviders>
         </ThemeProvider>
         {googleAnalyticsId && <GoogleAnalytics measurementId={googleAnalyticsId} />}
+        <Analytics />
       </body>
     </html>
   );
