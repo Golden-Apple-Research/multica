@@ -1,0 +1,68 @@
+services:
+  - type: web
+    name: multica-api
+    runtime: docker
+    dockerContext: .
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    maxShutdownDelaySeconds: 120
+    # Optional: falls Uploads auf eine Disk sollen (dann nur 1 Instanz möglich):
+    # disk:
+    #   name: multica-uploads
+    #   mountPath: /app/data/uploads
+    #   sizeGB: 10
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: multica-db
+          property: connectionString # direkt (pgxpool), NICHT connectionPoolString!
+      - key: DATABASE_MAX_CONNS
+        value: "20"
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: multica-kv
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FRONTEND_ORIGIN
+        sync: false # z. B. https://multica-web.onrender.com oder https://multica.deinedomain.de
+      - key: MULTICA_PUBLIC_URL
+        sync: false # öffentliche URL dieses Backends, z. B. https://multica-api.onrender.com (ohne / am Ende)
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false # Frontend-Origin
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_REGION
+        value: auto
+      - key: AWS_ENDPOINT_URL
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+
+  - type: web
+    name: multica-web
+    runtime: docker
+    dockerContext: .
+    dockerfilePath: ./Dockerfile.web
+    maxShutdownDelaySeconds: 60
+    envVars:
+      - key: PORT
+        value: "3000"
+      - key: HOSTNAME
+        value: 0.0.0.0
+      - key: REMOTE_API_URL
+        value: http://multica-api:8080
+
+  - type: keyvalue
+    name: multica-kv
+    ipAllowList: []
+
+databases:
+  - name: multica-db
+    postgresMajorVersion: "17"
+    ipAllowList: []
