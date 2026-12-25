@@ -25,7 +25,7 @@ for (const [name, files, selected] of [
   ["docs test", ["apps/docs/lib/unrendered-bold.test.ts"], ["quality", "docs"]],
   ["AI traffic classifier", ["packages/core/ai-traffic/index.ts"], ["frontend", "quality", "docs", "e2e"]],
   ["self-hosting guide for agents", ["SELF_HOSTING_AI.md"], ["docs"]],
-  ["Vercel upload filter", [".vercelignore"], ["docs"]],
+  ["Render blueprint", ["render.yaml"], ["scripts"]],
   ["web changelog", ["apps/web/features/landing/i18n/en.ts"], ["frontend", "quality", "docs", "e2e"]],
   ["landing site copy", ["apps/web/features/landing/i18n/site-ko.ts"], ["frontend", "quality", "docs", "e2e"]],
   ["cloud page", ["apps/web/features/landing/site/cloud-page.tsx"], ["frontend", "quality", "docs", "e2e"]],
@@ -166,7 +166,7 @@ test("missing, malformed and unsupported filter results fail closed", () => {
 // unsupported formatting fails the assertions instead of being silently ignored.
 const workflow = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
 const jobSource = workflow.slice(workflow.indexOf("\njobs:\n") + "\njobs:\n".length);
-const headings = [...jobSource.matchAll(/^  ([\w-]+):$/gm)];
+const headings = [...jobSource.matchAll(/^ {2}([\w-]+):$/gm)];
 const jobs = Object.fromEntries(headings.map((match, index) => [
   match[1], jobSource.slice(match.index, headings[index + 1]?.index),
 ]));
@@ -176,13 +176,13 @@ function field(source, pattern) {
   return match[1];
 }
 function productionMapping(gate) {
-  return JSON.parse(field(jobs[gate], /^          JOB_SCOPES: '(.+)'$/m));
+  return JSON.parse(field(jobs[gate], /^ {10}JOB_SCOPES: '(.+)'$/m));
 }
 function productionNeeds(gate, outputs) {
-  const dependencies = field(jobs[gate], /^    needs: \[(.+)\]$/m).split(", ");
+  const dependencies = field(jobs[gate], /^ {4}needs: \[(.+)\]$/m).split(", ");
   return Object.fromEntries(dependencies.map((job) => {
     if (job === "changes") return [job, { result: "success", outputs }];
-    const scope = field(jobs[job], /^    if: \$\{\{ needs\.changes\.outputs\.(\w+) == 'true' \}\}$/m);
+    const scope = field(jobs[job], /^ {4}if: \$\{\{ needs\.changes\.outputs\.(\w+) == 'true' \}\}$/m);
     return [job, { result: outputs[scope] === "true" ? "success" : "skipped" }];
   }));
 }
@@ -190,9 +190,9 @@ function productionNeeds(gate, outputs) {
 for (const gate of ["frontend", "backend"]) {
   test(`production ${gate} gate matches every dependency, condition and scope output`, () => {
     const mapping = productionMapping(gate);
-    assert.match(jobs[gate], /^    if: \$\{\{ !cancelled\(\) \}\}$/m);
-    assert.match(jobs[gate], /^          NEEDS_JSON: \$\{\{ toJSON\(needs\) \}\}$/m);
-    assert.match(jobs[gate], /^        run: node scripts\/ci-scope\.mjs gate$/m);
+    assert.match(jobs[gate], /^ {4}if: \$\{\{ !cancelled\(\) \}\}$/m);
+    assert.match(jobs[gate], /^ {10}NEEDS_JSON: \$\{\{ toJSON\(needs\) \}\}$/m);
+    assert.match(jobs[gate], /^ {8}run: node scripts\/ci-scope\.mjs gate$/m);
     for (const scope of Object.values(mapping)) {
       assert.ok(jobs.changes.includes(`      ${scope}: \${{ steps.decide.outputs.${scope} }}`));
     }
@@ -266,16 +266,16 @@ test("no gated job or shared quality step continues past a failure", () => {
 test("path-filtered workflows never cancel or supersede a main run", () => {
   for (const name of ["ci.yml", "mobile-verify.yml"]) {
     const source = readFileSync(new URL(`../.github/workflows/${name}`, import.meta.url), "utf8");
-    const block = field(source, /^concurrency:\n((?:  .+\n)+)/m);
-    assert.match(block, /^  group: .*\$\{\{ github\.event\.pull_request\.number \|\| github\.run_id \}\}$/m, name);
-    assert.match(block, /^  cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}$/m, name);
+    const block = field(source, /^concurrency:\n((?: {2}.+\n)+)/m);
+    assert.match(block, /^ {2}group: .*\$\{\{ github\.event\.pull_request\.number \|\| github\.run_id \}\}$/m, name);
+    assert.match(block, /^ {2}cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}$/m, name);
   }
 });
 
 test("merge-queue workflows listen for merge_group and keep migration sweeps off merge_group", () => {
   for (const name of ["ci.yml", "mobile-verify.yml", "migration-numbers.yml"]) {
     const source = readFileSync(new URL(`../.github/workflows/${name}`, import.meta.url), "utf8");
-    assert.match(source, /^  merge_group:$/m, `${name} must listen for merge_group`);
+    assert.match(source, /^ {2}merge_group:$/m, `${name} must listen for merge_group`);
   }
   const migration = readFileSync(new URL("../.github/workflows/migration-numbers.yml", import.meta.url), "utf8");
   assert.match(migration, /if: \$\{\{ github\.event_name == 'push' \|\| github\.event_name == 'workflow_dispatch' \}\}/);
@@ -284,7 +284,7 @@ test("merge-queue workflows listen for merge_group and keep migration sweeps off
 
 test("full runs force Turbo execution instead of replaying cached frontend tasks", () => {
   for (const job of ["frontend-build", "frontend-test", "frontend-views-test"]) {
-    assert.match(jobs[job], /^      TURBO_FORCE: \$\{\{ needs\.changes\.outputs\.full \}\}$/m, job);
+    assert.match(jobs[job], /^ {6}TURBO_FORCE: \$\{\{ needs\.changes\.outputs\.full \}\}$/m, job);
   }
 });
 
