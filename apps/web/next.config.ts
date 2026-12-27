@@ -56,6 +56,11 @@ const nextConfig: NextConfig = {
     // one for 30s lets a click (an Inbox notification, back to an issue just
     // read) render without a server round trip first (MUL-9538).
     staleTimes: { dynamic: 30 },
+    // Containerized Docker builds (e.g. Render) can otherwise spawn 47+
+    // page-data workers and exceed the build machine's memory limit.
+    ...(process.env.NEXT_BUILD_CPUS
+      ? { cpus: Number(process.env.NEXT_BUILD_CPUS) }
+      : {}),
   },
   ...(allowedDevOrigins && allowedDevOrigins.length > 0
     ? { allowedDevOrigins }
