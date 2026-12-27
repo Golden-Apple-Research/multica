@@ -30,6 +30,10 @@ services:
         value: https://multica-web-yexp.onrender.com
       - key: MULTICA_APP_URL
         value: https://multica-web-yexp.onrender.com
+      - key: RESEND_FROM_EMAIL
+        value: noreply@intra.0x84.ch
+      - key: RESEND_API_KEY
+        sync: false
 
   - type: web
     name: multica-web
